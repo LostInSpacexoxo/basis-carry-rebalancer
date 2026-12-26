@@ -54,3 +54,35 @@ test("trim to the common lot and ignore tiny target changes", () => {
     0,
   );
 });
+
+test("signed drift, tick rounding, margin utilization and adverse funding", () => {
+  const quote = snapshot(
+    "okx",
+    "BTC",
+    book("BTC-USDT", "99.98", "100.02", ".05", ".01"),
+    book("BTC-USDT-SWAP", "99.98", "100.02", ".05", "1", ".01"),
+    100,
+    "-.0002",
+    8,
+    20,
+  );
+  const p = calculate(quote, {
+    ...position,
+    spotQty: ".75",
+    shortQty: "1",
+    marginUsd: "20",
+    spotEntry: "100",
+    perpEntry: "100",
+    targetNotionalUsd: "200",
+  });
+  assert.equal(p.deltaDriftBps, "-1250");
+  assert.equal(p.marginRatio, "0.2");
+  assert.equal(p.marginUtilization, "0.5");
+  assert.equal(p.marginTopUpUsd, "0.05");
+  assert.equal(p.projectedDeltaBase, "0");
+  assert.deepEqual(
+    p.legs.map((x) => x.price),
+    ["100.05", "99.95"],
+  );
+  assert.equal(quote.carryAprPct, "-22.1");
+});

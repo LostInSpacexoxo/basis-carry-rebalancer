@@ -372,3 +372,25 @@ test("CLI is keyless, requires both live flags, enforces caps and rejects raw ke
   );
   assert.ok(calls.every((x) => x.method === "GET" && !x.body.signature));
 });
+
+test("signed trim restores the minimum ratio with a reduce-only buy", async () => {
+  const input = {
+    ...request("binance"),
+    spotQty: "2",
+    shortQty: "2",
+    marginUsd: "15",
+  };
+  const result = await rebalance(input);
+  assert.equal(result.marginState, "low");
+  assert.equal(result.marginRatio, "0.075");
+  assert.equal(result.projectedMarginRatio, "0.1499");
+  const orders = submitted(venue);
+  const spot = orders.find((x) => x.path.startsWith("/api/")).body;
+  const perp = orders.find((x) => x.path.startsWith("/fapi/")).body;
+  assert.equal(spot.side, "SELL");
+  assert.equal(spot.price, "99.99");
+  assert.equal(perp.side, "BUY");
+  assert.equal(perp.price, "100.01");
+  assert.equal(perp.reduceOnly, "true");
+  attribution(venue, orders);
+});
