@@ -62,7 +62,12 @@ export const htx: Adapter = (base, fee, live) => {
         ),
         f.close,
         r.funding_rate,
-        decimal(r.next_funding_time).minus(r.funding_time).div(3600000),
+        r.next_funding_time
+          ? decimal(r.next_funding_time).minus(r.funding_time).div(3600000)
+          : decimal(
+              (b as { settlement_period?: string | number })
+                .settlement_period ?? 8,
+            ),
         fee,
       );
     },
